@@ -3,6 +3,7 @@
 require "bundler/setup"
 require_relative "../lib/db"
 require "thor"
+require "fsrs"
 
 class CLI < Thor
   desc "list", "List all cards"
@@ -53,6 +54,29 @@ class CLI < Thor
   rescue ActiveRecord::RecordNotFound
     puts "Card not found: #{id}"
   end
+
+  desc "review", "Review a card"
+  def review
+    card = Card.reviewable.order("RANDOM()").first || Card.order(:due).first
+    unless card
+      puts "カードがありません"
+      return
+    end
+
+    puts "Q: #{card.question}"
+    puts "A: \e[30;40m#{card.answer}\e[0m"
+    print "わかった？ (y/n): "
+    answer = $stdin.gets&.strip&.downcase
+
+    rating = answer == "y" ? Fsrs::Rating::GOOD : Fsrs::Rating::AGAIN
+    scheduler = Fsrs::Scheduler.new
+    result = scheduler.repeat(card.to_fsrs, Time.now.utc.to_datetime)
+    card.apply_fsrs!(result[rating].card)
+
+    puts "A: #{card.answer}"
+    puts "次回復習: #{card.due&.strftime('%Y-%m-%d %H:%M')}"
+  end
+
 
   private
 
