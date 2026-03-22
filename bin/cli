@@ -1,0 +1,76 @@
+#!/usr/bin/env ruby
+
+require "bundler/setup"
+require_relative "../lib/db"
+require "thor"
+
+class CLI < Thor
+  desc "list", "List all cards"
+  def list
+    cards = Card.all
+    if cards.empty?
+      puts "No cards found."
+      return
+    end
+    cards.each { |card| puts format_card(card) }
+  end
+
+  desc "show ID", "Show a card"
+  def show(id)
+    card = Card.find(id)
+    puts format_card_detail(card)
+  rescue ActiveRecord::RecordNotFound
+    puts "Card not found: #{id}"
+  end
+
+  desc "create", "Create a card"
+  method_option :question, aliases: "-q", required: true, desc: "Question text"
+  method_option :answer, aliases: "-a", required: true, desc: "Answer text"
+  def create
+    card = Card.create!(question: options[:question], answer: options[:answer])
+    puts "Created card ##{card.id}"
+  end
+
+  desc "update ID", "Update a card"
+  method_option :question, aliases: "-q", desc: "New question text"
+  method_option :answer, aliases: "-a", desc: "New answer text"
+  def update(id)
+    card = Card.find(id)
+    attrs = {}
+    attrs[:question] = options[:question] if options[:question]
+    attrs[:answer] = options[:answer] if options[:answer]
+    card.update!(attrs)
+    puts "Updated card ##{card.id}"
+  rescue ActiveRecord::RecordNotFound
+    puts "Card not found: #{id}"
+  end
+
+  desc "delete ID", "Delete a card"
+  def delete(id)
+    card = Card.find(id)
+    card.destroy!
+    puts "Deleted card ##{card.id}"
+  rescue ActiveRecord::RecordNotFound
+    puts "Card not found: #{id}"
+  end
+
+  private
+
+  def format_card(card)
+    "##{card.id}\tQ: #{card.question}\tA: #{card.answer}\t(reps: #{card.reps}, lapses: #{card.lapses})"
+  end
+
+  def format_card_detail(card)
+    <<~TEXT
+      ID:       #{card.id}
+      Question: #{card.question}
+      Answer:   #{card.answer}
+      Reps:     #{card.reps}
+      Lapses:   #{card.lapses}
+      Created:  #{card.created_at}
+      Updated:  #{card.updated_at}
+    TEXT
+  end
+end
+
+CLI.start(ARGV)
