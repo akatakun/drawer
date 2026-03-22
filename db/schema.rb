@@ -14,9 +14,14 @@ ActiveRecord::Schema[8.1].define(version: 2026_03_22_053511) do
   create_table "cards", force: :cascade do |t|
     t.string "answer", null: false
     t.datetime "created_at", null: false
+    t.float "difficulty", default: 0.0, null: false
+    t.datetime "due"
     t.integer "lapses", default: 0, null: false
     t.string "question", null: false
     t.integer "reps", default: 0, null: false
+    t.datetime "reviewed_at"
+    t.float "stability", default: 0.0, null: false
+    t.integer "state", default: 0, null: false
     t.datetime "updated_at", null: false
   end
 end
