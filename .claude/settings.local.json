@@ -1,0 +1,15 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(bundle exec rails routes*)",
+      "Bash(bundle exec rspec*)",
+      "Bash(bundle exec rubocop*)",
+      "Bash(bundle show*)",
+      "Bash(bin/cli*)",
+      "Read(*)",
+      "Glob(*)",
+      "Grep(*)",
+    ],
+    "deny": []
+  }
+}
