@@ -1,0 +1,145 @@
+#!/usr/bin/env ruby
+
+require "bundler/setup"
+require_relative "../lib/db"
+require "thor"
+require "json"
+
+class CLI < Thor
+  ALLOWED_ATTR_KEYS = %i[question answer source identifier title].freeze
+
+  desc "find_all", "List cards"
+  method_option :filter, aliases: "-f", desc: "Filter by attributes (JSON)"
+  def find_all
+    cards = Services::Card.filter(parse_filter)
+    puts cards.to_json
+  rescue => e
+    abort e.message
+  end
+
+  desc "find_one", "Get a card"
+  method_option :filter, aliases: "-f", desc: "Filter by attributes (JSON)"
+  def find_one
+    card = Services::Card.filter_one!(parse_filter)
+    puts card.to_json
+  rescue => e
+    abort e.message
+  end
+
+  desc "create", "Create a card"
+  method_option :attrs, aliases: "-a", required: true, desc: "Card attributes (JSON)"
+  def create
+    attrs = parse_attrs!
+    ref_attrs, card_attrs = split_attrs(attrs)
+
+    ref = resolve_reference(ref_attrs) unless ref_attrs.empty?
+    card_attrs[:reference] = ref if ref
+
+    card = Card.create!(card_attrs)
+    puts card.to_json
+  rescue => e
+    abort e.message
+  end
+
+  desc "update", "Update a card"
+  method_option :filter, aliases: "-f", required: true, desc: "Filter by attributes (JSON)"
+  method_option :attrs,  aliases: "-a", required: true, desc: "Card attributes (JSON)"
+  def update
+    card = Services::Card.filter_one!(parse_filter)
+    attrs = parse_attrs!
+    ref_attrs, card_attrs = split_attrs(attrs)
+
+    unless ref_attrs.empty?
+      ref = resolve_reference(ref_attrs, card.reference)
+      card_attrs[:reference] = ref if ref
+    end
+
+    card.update!(card_attrs)
+    puts card.reload.to_json
+  rescue => e
+    abort e.message
+  end
+
+  desc "delete", "Delete a card"
+  method_option :filter, aliases: "-f", required: true, desc: "Filter by attributes (JSON)"
+  def delete
+    card = Services::Card.filter_one!(parse_filter)
+    card.destroy!
+    puts card.to_json
+  rescue => e
+    abort e.message
+  end
+
+  desc "forgot", "Mark a card as forgotten"
+  method_option :filter, aliases: "-f", required: true, desc: "Filter by attributes (JSON)"
+  def forgot
+    card = Services::Card.filter_one!(parse_filter)
+    Services::Card.forgot!(card)
+    puts card.to_json
+  rescue => e
+    abort e.message
+  end
+
+  desc "review", "Review a card"
+  def review
+    card = Card.reviewable.order("RANDOM()").first || Card.order(:due).first
+    unless card
+      puts "カードがありません"
+      return
+    end
+
+    puts "Q: #{card.question}"
+    puts "A: \e[30;40m#{card.answer}\e[0m"
+    print "わかった？ (y/n): "
+    answer = $stdin.gets&.strip&.downcase
+
+    answer == "y" ? Services::Card.remembered!(card) : Services::Card.forgot!(card)
+
+    puts "A: #{card.answer}"
+    puts "次回復習: #{card.due&.strftime('%Y-%m-%d %H:%M')}"
+  end
+
+  private
+
+  def parse_filter
+    return {} unless options[:filter]
+
+    JSON.parse(options[:filter], symbolize_names: true)
+  end
+
+  # @param attrs [Hash]
+  # @return [Array(Hash, Hash)] [ref_attrs, card_attrs]
+  def split_attrs(attrs)
+    ref_only = Reference.column_names - Card.column_names
+    attrs.partition { |k, _| ref_only.include?(k.to_s) }.map(&:to_h)
+  end
+
+  # @param ref_attrs [Hash]
+  # @param existing_ref [Reference, nil]
+  # @return [Reference]
+  def resolve_reference(ref_attrs, existing_ref = nil)
+    if existing_ref
+      existing_ref.update!(ref_attrs)
+      existing_ref
+    else
+      source, identifier = ref_attrs.values_at(:source, :identifier)
+      raise "Both source and identifier are required for reference" unless source && identifier
+
+      Reference.find_or_create_by!(
+        source: source,
+        identifier: identifier,
+      ) do |r|
+        r.title = ref_attrs[:title]
+      end
+    end
+  end
+
+  def parse_attrs!
+    attrs = JSON.parse(options[:attrs], symbolize_names: true)
+    invalid = attrs.keys - ALLOWED_ATTR_KEYS
+    raise "Invalid attributes: #{invalid.join(", ")}. Allowed: #{ALLOWED_ATTR_KEYS.join(", ")}" unless invalid.empty?
+    attrs
+  end
+end
+
+CLI.start(ARGV)

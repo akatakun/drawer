@@ -5,10 +5,10 @@
       "Bash(bundle exec rspec*)",
       "Bash(bundle exec rubocop*)",
       "Bash(bundle show*)",
-      "Bash(bin/cli*)",
+      "Bash(bin/*)",
       "Read(*)",
       "Glob(*)",
-      "Grep(*)",
+      "Grep(*)"
     ],
     "deny": []
   }

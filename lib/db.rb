@@ -11,6 +11,9 @@ db_config = YAML.safe_load(
   aliases: true
 )
 
-ActiveRecord::Base.establish_connection(db_config.fetch(env))
+config = db_config.fetch(env)
+config = config.fetch("primary", config)
+ActiveRecord::Base.establish_connection(config)
 
-Dir[File.join(root, "app", "models", "**", "*.rb")].sort.each { |f| require f }
+Dir[File.join(root, "app", "models",   "**", "*.rb")].sort.each { |f| require f }
+Dir[File.join(root, "lib", "services", "**", "*.rb")].sort.each { |f| require f }

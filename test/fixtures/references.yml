@@ -1,0 +1,9 @@
+wikipedia_tokyo:
+  source: wikipedia
+  identifier: "https://ja.wikipedia.org/wiki/東京"
+  title: "東京 - Wikipedia"
+
+obsidian_ruby:
+  source: obsidian
+  identifier: "notes/ruby.md"
+  title: "Ruby メモ"
