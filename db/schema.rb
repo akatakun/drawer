@@ -10,12 +10,13 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_03_22_131532) do
+ActiveRecord::Schema[8.1].define(version: 2026_04_07_053820) do
   create_table "cards", force: :cascade do |t|
     t.string "answer", null: false
     t.datetime "created_at", null: false
     t.float "difficulty", default: 0.0, null: false
     t.datetime "due"
+    t.string "external_id"
     t.integer "lapses", default: 0, null: false
     t.datetime "last_review"
     t.string "question", null: false
@@ -24,6 +25,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_03_22_131532) do
     t.float "stability", default: 0.0, null: false
     t.integer "state", default: 0, null: false
     t.datetime "updated_at", null: false
+    t.index ["external_id"], name: "index_cards_on_external_id", unique: true
     t.index ["reference_id"], name: "index_cards_on_reference_id"
   end
 

@@ -6,7 +6,7 @@ require "thor"
 require "json"
 
 class CLI < Thor
-  ALLOWED_ATTR_KEYS = %i[question answer source identifier title].freeze
+  ALLOWED_ATTR_KEYS = %i[external_id question answer source identifier title].freeze
 
   desc "find_all", "List cards"
   method_option :filter, aliases: "-f", desc: "Filter by attributes (JSON)"

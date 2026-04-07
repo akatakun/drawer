@@ -174,6 +174,7 @@ source + identifier の複合ユニーク制約あり
 | カラム       | 型       | 説明                                     |
 |--------------|----------|------------------------------------------|
 | id           | integer  | 主キー                                   |
+| external_id  | string   | 外部識別子（任意、ユニーク）             |
 | reference_id | integer  | Reference外部キー（任意）                |
 | question     | string   | 問題文                                   |
 | answer       | string   | 解答文                                   |

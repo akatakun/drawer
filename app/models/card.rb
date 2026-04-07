@@ -3,6 +3,8 @@ class Card < ApplicationRecord
 
   enum :state, { fresh: 0, learning: 1, review: 2, relearning: 3 }
 
+  validates :external_id, uniqueness: true, allow_nil: true
+
   scope :reviewable, -> {
     where(due: nil).or(where(due: ..Time.current))
   }
@@ -10,6 +12,7 @@ class Card < ApplicationRecord
   def as_json(_options = nil)
     {
       id: id,
+      external_id: external_id,
       question: question,
       answer: answer,
       state: state,
