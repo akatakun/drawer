@@ -34,3 +34,5 @@
 /config/*.key
 
 /vendor/bundle/
+
+.claude/settings.local.json
