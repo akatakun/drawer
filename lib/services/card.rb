@@ -16,10 +16,7 @@ module Services
       scope = scope.where(card_filter) if card_filter.any?
 
       if ref_filter.any?
-        ref = Reference.find_by(ref_filter)
-        return ::Card.none unless ref
-
-        scope = scope.where(reference: ref)
+        scope = scope.where(reference: Reference.where(ref_filter))
       end
 
       scope
