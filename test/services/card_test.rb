@@ -36,6 +36,38 @@ class ServicesCardTest < ActiveSupport::TestCase
     assert_equal [], result.pluck(:id)
   end
 
+  test "pick_for_review returns a reviewable card when one is due" do
+    ref = Reference.create!(source: "srs", identifier: "notes/srs.md")
+    due_card = Card.create!(question: "due", answer: "a", reference: ref, due: 1.hour.ago)
+    Card.create!(question: "future", answer: "a", reference: ref, due: 1.day.from_now)
+
+    scope = Services::Card.filter(source: "srs")
+
+    assert_equal due_card.id, Services::Card.pick_for_review(scope).id
+  end
+
+  # 復習期限のカードがない場合、due 最小の1枚に固定されると
+  # 前倒しレビューでは間隔がほぼ伸びず同じカードが出続けるため、
+  # 全カードからランダムに選ぶ
+  test "pick_for_review picks randomly from all cards when none are reviewable" do
+    ref = Reference.create!(source: "srs", identifier: "notes/srs.md")
+    cards = 6.times.map do |i|
+      Card.create!(question: "q#{i}", answer: "a#{i}", reference: ref, due: (i + 1).days.from_now)
+    end
+
+    scope = Services::Card.filter(source: "srs")
+    picked = Array.new(100) { Services::Card.pick_for_review(scope).id }.uniq
+
+    assert_includes picked, cards.last.id
+    assert_operator picked.size, :>, 1
+  end
+
+  test "pick_for_review returns nil when scope is empty" do
+    scope = Services::Card.filter(source: "nonexistent_source")
+
+    assert_nil Services::Card.pick_for_review(scope)
+  end
+
   test "filter_one! raises when multiple cards match non-unique reference attribute" do
     ref_a = Reference.create!(source: "obsidian", identifier: "notes/a.md", title: "A")
     ref_b = Reference.create!(source: "obsidian", identifier: "notes/b.md", title: "B")

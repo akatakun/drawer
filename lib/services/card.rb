@@ -33,6 +33,19 @@ module Services
       cards.take
     end
 
+    # 復習期限のカードからランダムに1枚選ぶ。
+    # 期限のカードがなければ全カードからランダムに1枚を前倒しで選ぶ
+    # （due 最小1枚に固定すると、前倒しレビューでは間隔がほぼ伸びず
+    # 同じカードが出続けるため）。
+    # SQL の RANDOM() はクエリキャッシュ下で毎回同じ結果を返すため、
+    # Ruby 側の乱数で選ぶ
+    # @param scope [ActiveRecord::Relation]
+    # @return [::Card, nil]
+    def pick_for_review(scope)
+      id = scope.reviewable.pluck(:id).sample || scope.pluck(:id).sample
+      ::Card.find(id) if id
+    end
+
     # @param card [::Card]
     # @return [Fsrs::Card]
     def convert_to_fsrs(card)

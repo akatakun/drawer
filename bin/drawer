@@ -84,7 +84,7 @@ class CLI < Thor
   method_option :filter, aliases: "-f", desc: "Filter by attributes (JSON)"
   def review
     scope = Services::Card.filter(parse_filter)
-    card = scope.reviewable.order("RANDOM()").first || scope.order(:due).first
+    card = Services::Card.pick_for_review(scope)
     unless card
       puts "カードがありません"
       return
